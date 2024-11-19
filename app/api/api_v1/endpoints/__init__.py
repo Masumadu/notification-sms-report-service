@@ -1,0 +1,1 @@
+from .delivery_report_view import delivery_report_base_url, delivery_report_router

@@ -1,0 +1,66 @@
+import uuid
+from datetime import date as ddate
+from datetime import datetime
+from decimal import Decimal
+from typing import Union
+
+from fastapi import Query
+from pydantic import BaseModel
+
+from app.constants import SortOrderEnum
+
+
+class QuerySchema(BaseModel):
+    keyword: Union[str, None] = Query(None)
+    date: Union[ddate, None] = Query(None)
+    min_date: Union[ddate, None] = Query(None)
+    max_date: Union[ddate, None] = Query(None)
+    date_column: Union[str, None] = Query(None)
+    sort_order: Union[SortOrderEnum, None] = Query(SortOrderEnum.desc)
+    sort_by: Union[str, None] = Query("created_at")
+
+
+class DeliveryReportSchema(BaseModel):
+    id: uuid.UUID
+    user_id: str
+    sms_id: str
+    task_id: str
+    recipient: str
+    route: str
+    status: str
+    message_id: Union[str, None]
+    message_ack_date: Union[datetime, None]
+    message_status: Union[str, None]
+    message_status_date: Union[datetime, None]
+    is_final_status: bool
+    delivery_duration_sec: Union[Decimal, None]
+    error: Union[str, None]
+    comment: Union[str, None]
+
+    class Config:
+        orm_mode = True
+
+
+class SmsReportSchema(BaseModel):
+    id: uuid.UUID
+    sms_id: str
+    task_id: str
+    success_count: Union[int, None]
+    failure_count: Union[int, None]
+
+    class Config:
+        orm_mode = True
+
+
+class StatusHistorySchema(BaseModel):
+    id: uuid.UUID
+    sms_id: str
+    task_id: str
+    report_id: uuid.UUID
+    previous_status: Union[str, None]
+    current_status: Union[str, None]
+    status_date: Union[datetime, None]
+    status_detail: Union[str, None]
+
+    class Config:
+        orm_mode = True

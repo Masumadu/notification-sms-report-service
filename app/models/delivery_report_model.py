@@ -1,0 +1,37 @@
+import uuid
+
+import sqlalchemy as sa
+from sqlalchemy.dialects.postgresql import JSONB
+
+from app.core.database import Base, get_db_session
+
+from .base_model import BaseModel
+
+
+class DeliveryReportModel(Base, BaseModel):
+    __tablename__ = "sms_delivery_reports"
+    id = sa.Column(sa.UUID, primary_key=True, default=uuid.uuid4)
+    user_id = sa.Column(sa.String, nullable=False)
+    sms_id = sa.Column(sa.String, nullable=False)
+    task_id = sa.Column(sa.String, nullable=False)
+    recipient = sa.Column(sa.String, nullable=False, index=True)
+    route = sa.Column(sa.String, nullable=False, index=True)
+    status = sa.Column(sa.String, nullable=False)
+    message_id = sa.Column(sa.String, nullable=True, index=True)
+    message_ack_date = sa.Column(sa.DateTime(timezone=True), nullable=True)
+    message_status = sa.Column(sa.String, nullable=True)
+    message_status_date = sa.Column(sa.DateTime(timezone=True), nullable=True)
+    is_final_status = sa.Column(sa.Boolean, nullable=False, default=False)
+    delivery_duration_sec = sa.Column(sa.Numeric, nullable=True)
+    error = sa.Column(JSONB, nullable=True)
+    comment = sa.Column(JSONB, nullable=True)
+
+    @classmethod
+    def sms_report(cls, sms_id: str, status: str):
+        with get_db_session() as db_session:
+            result = (
+                db_session.query(sa.func.count(cls.recipient))
+                .filter(sa.and_(cls.sms_id == sms_id, cls.status == status))
+                .scalar()
+            )
+        return result
