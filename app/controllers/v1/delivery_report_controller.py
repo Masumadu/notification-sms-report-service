@@ -3,6 +3,7 @@ from fastapi_pagination import Params, paginate
 from app.core.exceptions import AppException
 from app.models import DeliveryReportModel
 from app.repositories import (
+    CallbackHistoryRepository,
     DeliveryReportRepository,
     SmsReportRepository,
     StatusHistoryRepository,
@@ -16,10 +17,12 @@ class DeliveryReportController:
         delivery_report_repository: DeliveryReportRepository,
         sms_report_repository: SmsReportRepository,
         status_history_repository: StatusHistoryRepository,
+        callback_history_repository: CallbackHistoryRepository,
     ):
         self.delivery_report_repository = delivery_report_repository
         self.sms_report_repository = sms_report_repository
         self.status_history_repository = status_history_repository
+        self.callback_history_repository = callback_history_repository
 
     def get_all_report(
         self, auth_user: dict, page_params: Params, query_params: dict
@@ -183,3 +186,23 @@ class DeliveryReportController:
             status_data["previous_status"] = None
         self.status_history_repository.create(obj_in=status_data)
         return None
+
+    def sms_callback(self, obj_data: dict):
+        return self.callback_history_repository.create(
+            obj_in={
+                "sms_id": obj_data.get("sms_id"),
+                "url": obj_data.get("url"),
+                "status_code": obj_data.get("status"),
+                "is_successful": obj_data.get("success"),
+                "retry_count": obj_data.get("retry"),
+                "error": obj_data.get("error"),
+                "comment": obj_data.get("comment"),
+                "created_by": obj_data.get("user_id"),
+                "updated_by": obj_data.get("user_id"),
+            }
+        )
+
+    def sms_callback_history(self, sms_id: str, page_params: Params):
+        return self.callback_history_repository.find_all(
+            filter_param={"sms_id": sms_id}, paginate_data=True, page_params=page_params
+        )

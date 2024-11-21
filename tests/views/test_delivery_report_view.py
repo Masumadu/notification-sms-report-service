@@ -66,3 +66,18 @@ class TestDeliveryReportView(BaseTestCase):
         assert response_data
         assert response.status_code == 200
         assert isinstance(response_data, list)
+
+    @pytest.mark.view
+    def test_sms_callback_history(self, mock_service_request, test_app):
+        with test_app as test_client:
+            mock_service_request.return_value = self.user_service_find_user(
+                user_id=str(self.delivery_model.user_id)
+            )
+            response = test_client.get(
+                f"{delivery_report_base_url}/{self.sms_report_model.sms_id}/history/callback",
+                headers=self.headers,
+            )
+        response_data = response.json()
+        assert response_data
+        assert response.status_code == 200
+        assert isinstance(response_data, dict)

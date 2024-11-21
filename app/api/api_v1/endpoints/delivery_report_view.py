@@ -8,11 +8,13 @@ from quantum_notify_auth import AuthorizeRequest
 
 from app.controllers.v1 import DeliveryReportController
 from app.repositories import (
+    CallbackHistoryRepository,
     DeliveryReportRepository,
     SmsReportRepository,
     StatusHistoryRepository,
 )
 from app.schema.v1 import (
+    CallbackHistorySchema,
     DeliveryReportSchema,
     QuerySchema,
     SmsReportSchema,
@@ -29,6 +31,7 @@ obj_graph = pinject.new_object_graph(
         DeliveryReportRepository,
         SmsReportRepository,
         StatusHistoryRepository,
+        CallbackHistoryRepository,
     ],
 )
 report_controller: DeliveryReportController = obj_graph.provide(DeliveryReportController)
@@ -98,3 +101,14 @@ def get_recipient_report(
 )
 def get_report_status(delivery_id: uuid.UUID):
     return report_controller.get_report_status(report_id=str(delivery_id))
+
+
+@delivery_report_router.get(
+    "/{sms_id}/history/callback",
+    response_model=Page[CallbackHistorySchema],
+    dependencies=[Depends(AuthorizeRequest())],
+)
+def sms_callback_history(sms_id: uuid.UUID, pagination: Params = Depends()):  # noqa
+    return report_controller.sms_callback_history(
+        sms_id=str(sms_id), page_params=pagination
+    )

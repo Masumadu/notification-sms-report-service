@@ -39,6 +39,7 @@ if __name__ == "__main__":
         # Create Application before importing from app
         from app.controllers.v1 import DeliveryReportController
         from app.repositories import (
+            CallbackHistoryRepository,
             DeliveryReportRepository,
             SmsReportRepository,
             StatusHistoryRepository,
@@ -57,13 +58,17 @@ if __name__ == "__main__":
                     DeliveryReportRepository,
                     SmsReportRepository,
                     StatusHistoryRepository,
+                    CallbackHistoryRepository,
                 ],
             )
             report_controller: DeliveryReportController = obj_graph.provide(
                 DeliveryReportController
             )
             try:
-                report_controller.recipient_report(obj_data=data)
+                if "url" in data:
+                    report_controller.sms_callback(obj_data=data)
+                else:
+                    report_controller.recipient_report(obj_data=data)
                 loguru_logger.info(
                     f"SmsDeliveryReport[{settings.app_name}({settings.app_env}) | Sms({sms_id}) | Task({task_id}) | successful]"  # noqa
                 )

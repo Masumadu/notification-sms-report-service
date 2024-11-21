@@ -60,3 +60,13 @@ class TestDeliveryReportController(BaseTestCase):
         )
 
         assert result is None
+
+    @pytest.mark.controller
+    def test_sms_callback_history(self, test_app):
+        result = self.delivery_report_controller.sms_callback_history(
+            sms_id=str(self.sms_report_model.sms_id), page_params=Params()
+        )
+
+        assert result
+        assert isinstance(result, Page)
+        assert isinstance(result.items, list)

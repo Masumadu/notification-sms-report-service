@@ -84,3 +84,18 @@ class DeliveryTestData:
                 },
             ],
         }
+
+    @property
+    def existing_callback(self):
+        return {
+            "id": "c7ff5eaf-fc78-4658-946d-84b9a25b5999",
+            "sms_id": "50fdd282-9eb8-496b-861d-c9f8ed58abfd",
+            "url": "http://localhost:8002/sms/",
+            "status_code": 404,
+            "is_successful": False,
+            "retry_count": 0,
+            "error": None,
+            "comment": None,
+            "created_by": "27d616dc-ae3c-4c7f-9e48-f9128b9c8e66",
+            "updated_by": "27d616dc-ae3c-4c7f-9e48-f9128b9c8e66",
+        }

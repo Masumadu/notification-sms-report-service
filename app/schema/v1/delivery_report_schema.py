@@ -64,3 +64,17 @@ class StatusHistorySchema(BaseModel):
 
     class Config:
         orm_mode = True
+
+
+class CallbackHistorySchema(BaseModel):
+    id: uuid.UUID
+    sms_id: str
+    url: str
+    status_code: int
+    is_successful: bool
+    retry_count: int
+    error: Union[str, None]
+    comment: Union[str, None]
+
+    class Config:
+        orm_mode = True

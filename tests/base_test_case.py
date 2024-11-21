@@ -7,8 +7,14 @@ from fastapi.testclient import TestClient
 from app import constants
 from app.controllers.v1 import DeliveryReportController
 from app.core.database import Base, engine, get_db_session
-from app.models import DeliveryReportModel, SmsReportModel, StatusHistoryModel
+from app.models import (
+    CallbackHistoryModel,
+    DeliveryReportModel,
+    SmsReportModel,
+    StatusHistoryModel,
+)
 from app.repositories import (
+    CallbackHistoryRepository,
     DeliveryReportRepository,
     SmsReportRepository,
     StatusHistoryRepository,
@@ -47,6 +53,10 @@ class BaseTestCase(MockSideEffects):
             **self.delivery_test_data.existing_status
         )
         self.commit_data_model(self.status_history_model)
+        self.callback_history_model = CallbackHistoryModel(
+            **self.delivery_test_data.existing_callback
+        )
+        self.commit_data_model(self.callback_history_model)
 
     def commit_data_model(self, model):
         with get_db_session() as db_session:
@@ -58,10 +68,12 @@ class BaseTestCase(MockSideEffects):
         self.delivery_report_repository = DeliveryReportRepository()
         self.sms_report_repository = SmsReportRepository()
         self.status_history_repository = StatusHistoryRepository()
+        self.callback_history_repository = CallbackHistoryRepository()
         self.delivery_report_controller = DeliveryReportController(
             delivery_report_repository=self.delivery_report_repository,
             sms_report_repository=self.sms_report_repository,
             status_history_repository=self.status_history_repository,
+            callback_history_repository=self.callback_history_repository,
         )
 
     def setup_patches(self, mocker, **kwargs):

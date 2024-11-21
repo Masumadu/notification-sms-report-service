@@ -19,7 +19,7 @@ def create_app(**kwargs):
     dictConfig(log_config())
     app = FastAPI(
         title=settings.app_name,
-        description="service for sending sms",
+        description="service for tracking sms report",
         version="1.0.0",
         dependencies=[Depends(jwt_apikey_auth)],
     )
