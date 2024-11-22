@@ -27,6 +27,7 @@ class DeliveryReportSchema(BaseModel):
     task_id: str
     recipient: str
     route: str
+    submit_date: datetime
     status: str
     message_id: Union[str, None]
     message_ack_date: Union[datetime, None]

@@ -16,6 +16,9 @@ class DeliveryReportModel(Base, BaseModel):
     task_id = sa.Column(sa.String, nullable=False)
     recipient = sa.Column(sa.String, nullable=False, index=True)
     route = sa.Column(sa.String, nullable=False, index=True)
+    submit_date = sa.Column(
+        sa.DateTime(timezone=True), nullable=False, server_default="now()"
+    )
     status = sa.Column(sa.String, nullable=False)
     message_id = sa.Column(sa.String, nullable=True, index=True)
     message_ack_date = sa.Column(sa.DateTime(timezone=True), nullable=True)

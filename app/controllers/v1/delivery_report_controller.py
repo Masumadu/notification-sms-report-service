@@ -1,5 +1,6 @@
 from fastapi_pagination import Params, paginate
 
+from app.constants import SMS_DELIVERED_STATUS, SortOrderEnum
 from app.core.exceptions import AppException
 from app.models import DeliveryReportModel
 from app.repositories import (
@@ -8,7 +9,7 @@ from app.repositories import (
     SmsReportRepository,
     StatusHistoryRepository,
 )
-from app.utils import remove_none_fields
+from app.utils import delivery_duration, remove_none_fields
 
 
 class DeliveryReportController:
@@ -115,6 +116,7 @@ class DeliveryReportController:
                     "task_id": task_id,
                     "recipient": response.get("recipient"),
                     "route": obj_data.get("route"),
+                    "submit_date": response.get("submit_date"),
                     "status": response.get("status"),
                     "message_id": response.get("message_id"),
                     "message_ack_date": response.get("message_ack_date"),
@@ -127,6 +129,7 @@ class DeliveryReportController:
                     "updated_by": user_id,
                 }
             )
+            self.delivery_duration(delivery_report)
             if delivery_report.status == "successful":
                 self.sms_status(
                     user_id=user_id,
@@ -178,10 +181,13 @@ class DeliveryReportController:
             "updated_by": user_id,
         }
         try:
-            existing_status = self.status_history_repository.find(
-                filter_param={"report_id": report_id}
+            existing_status = self.status_history_repository.advance_query(
+                sort_param={"order": SortOrderEnum.desc.value, "column": "created_at"},
+                filter_params={"report_id": report_id},
+                many=False,
+                paginated_objects=False,
             )
-            status_data["previous_status"] = existing_status.previous_status
+            status_data["previous_status"] = existing_status.current_status
         except AppException.NotFoundException:
             status_data["previous_status"] = None
         self.status_history_repository.create(obj_in=status_data)
@@ -206,3 +212,42 @@ class DeliveryReportController:
         return self.callback_history_repository.find_all(
             filter_param={"sms_id": sms_id}, paginate_data=True, page_params=page_params
         )
+
+    def sms_status_report(self, obj_data: dict):
+        try:
+            delivery_report = self.delivery_report_repository.update(
+                filter_params={"message_id": obj_data.get("message_id")},
+                obj_in={
+                    "message_status": obj_data.get("message_status"),
+                    "message_status_date": obj_data.get("message_status_date"),
+                    "delivery_duration_sec": obj_data.get("delivery_duration"),
+                    "is_final_status": obj_data.get("final_status"),
+                    "error": obj_data.get("error"),
+                },
+            )
+            self.sms_status(
+                user_id=delivery_report.user_id,
+                report_id=delivery_report.id,
+                sms_id=delivery_report.sms_id,
+                task_id=delivery_report.task_id,
+                data={
+                    "status": delivery_report.message_status,
+                    "status_date": delivery_report.message_status_date,
+                },
+            )
+            self.delivery_duration(delivery_report)
+        except AppException.NotFoundException:
+            pass
+
+    def delivery_duration(self, delvry_report):
+        if delvry_report.message_status in SMS_DELIVERED_STATUS:
+            self.delivery_report_repository.update_by_id(
+                obj_id=delvry_report.id,
+                obj_in={
+                    "delivery_duration_sec": delivery_duration(
+                        ack_date=delvry_report.submit_date,
+                        final_date=delvry_report.message_status_date,
+                    )
+                },
+            )
+        return None

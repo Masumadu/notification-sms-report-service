@@ -65,10 +65,12 @@ if __name__ == "__main__":
                 DeliveryReportController
             )
             try:
-                if "url" in data:
+                if "responses" in data:
+                    report_controller.recipient_report(obj_data=data)
+                elif "url" in data:
                     report_controller.sms_callback(obj_data=data)
                 else:
-                    report_controller.recipient_report(obj_data=data)
+                    report_controller.sms_status_report(obj_data=data)
                 loguru_logger.info(
                     f"SmsDeliveryReport[{settings.app_name}({settings.app_env}) | Sms({sms_id}) | Task({task_id}) | successful]"  # noqa
                 )

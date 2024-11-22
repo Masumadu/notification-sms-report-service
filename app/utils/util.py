@@ -19,3 +19,8 @@ def profiler(report_name="profiler_report.prof", limit=10):
         return wrapper
 
     return report
+
+
+def delivery_duration(ack_date, final_date):
+    duration_ = (final_date - ack_date).total_seconds()
+    return round(duration_, 2) if duration_ >= 0 else None
