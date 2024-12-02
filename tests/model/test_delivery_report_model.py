@@ -13,7 +13,7 @@ class TestDeliveryReportModel(BaseTestCase):
         assert hasattr(result, "id")
         assert hasattr(result, "user_id")
         assert hasattr(result, "sms_id")
-        assert hasattr(result, "task_id")
+        assert hasattr(result, "batch_id")
         assert hasattr(result, "recipient")
         assert hasattr(result, "route")
         assert hasattr(result, "status")

@@ -5,7 +5,7 @@ class DeliveryTestData:
             "id": "27d616dc-ae3c-4c7f-9e48-f9128b9c8e66",
             "user_id": "83fec2a3-a0d7-4b7f-9c0f-caead7425dab",
             "sms_id": "50fdd282-9eb8-496b-861d-c9f8ed58abfd",
-            "task_id": "ee123f55-6d21-4bd3-a207-070b0a2ea14d",
+            "batch_id": "ee123f55-6d21-4bd3-a207-070b0a2ea14d",
             "recipient": "+233247049596",
             "route": "npontu",
             "status": "successful",
@@ -27,7 +27,7 @@ class DeliveryTestData:
             "id": "89ff5774-2f25-4b8d-80be-684b15144134",
             "user_id": "89ff5774-2f25-4b8d-80be-684b15144134",
             "sms_id": "50fdd282-9eb8-496b-861d-c9f8ed58abfd",
-            "task_id": "ee123f55-6d21-4bd3-a207-070b0a2ea14d",
+            "batch_id": "ee123f55-6d21-4bd3-a207-070b0a2ea14d",
             "success_count": 1,
             "failure_count": 0,
             "created_by": "27d616dc-ae3c-4c7f-9e48-f9128b9c8e66",
@@ -39,7 +39,7 @@ class DeliveryTestData:
         return {
             "id": "53a9c4f0-0790-4e02-91e9-abb7e6c5d4ee",
             "sms_id": "88447efb-1dc6-47ba-a816-2fe34f3c02b0",
-            "task_id": "39a59e35-bdf4-4d43-8c3d-373ab78392d7",
+            "batch_id": "39a59e35-bdf4-4d43-8c3d-373ab78392d7",
             "report_id": self.existing_delivery.get("id"),
             "previous_status": None,
             "current_status": "accepted",
@@ -55,7 +55,7 @@ class DeliveryTestData:
             "user_id": "83fec2a3-a0d7-4b7f-9c0f-caead7425dab",
             "sms_id": "b7ff8031-74ae-41f9-9e25-2c43a95064cd",
             "total_recipients": 2,
-            "task_id": "71a926ef-0396-4a54-9503-e527a6b5d423",
+            "batch_id": "71a926ef-0396-4a54-9503-e527a6b5d423",
             "route": "wirepick",
             "responses": [
                 {

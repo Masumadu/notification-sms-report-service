@@ -13,7 +13,7 @@ class TestSmsReportModel(BaseTestCase):
         assert hasattr(result, "id")
         assert hasattr(result, "user_id")
         assert hasattr(result, "sms_id")
-        assert hasattr(result, "task_id")
+        assert hasattr(result, "batch_id")
         assert hasattr(result, "success_count")
         assert hasattr(result, "failure_count")
         assert hasattr(result, "created_at")

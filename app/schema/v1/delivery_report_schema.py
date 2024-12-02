@@ -24,8 +24,9 @@ class DeliveryReportSchema(BaseModel):
     id: uuid.UUID
     user_id: str
     sms_id: str
-    task_id: str
+    batch_id: str
     recipient: str
+    recipient_id: Union[str, None]
     route: str
     submit_date: datetime
     status: str
@@ -45,7 +46,7 @@ class DeliveryReportSchema(BaseModel):
 class SmsReportSchema(BaseModel):
     id: uuid.UUID
     sms_id: str
-    task_id: str
+    batch_id: str
     success_count: Union[int, None]
     failure_count: Union[int, None]
 
@@ -56,7 +57,7 @@ class SmsReportSchema(BaseModel):
 class StatusHistorySchema(BaseModel):
     id: uuid.UUID
     sms_id: str
-    task_id: str
+    batch_id: str
     report_id: uuid.UUID
     previous_status: Union[str, None]
     current_status: Union[str, None]

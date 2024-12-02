@@ -14,7 +14,7 @@ class TestStatusHistoryModel(BaseTestCase):
         assert result
         assert hasattr(result, "id")
         assert hasattr(result, "sms_id")
-        assert hasattr(result, "task_id")
+        assert hasattr(result, "batch_id")
         assert hasattr(result, "report_id")
         assert hasattr(result, "previous_status")
         assert hasattr(result, "current_status")

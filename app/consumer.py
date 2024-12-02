@@ -47,9 +47,9 @@ if __name__ == "__main__":
 
         for msg in consumer:
             data = json.loads(msg.value)
-            sms_id, task_id = data.get("sms_id"), data.get("task_id")
+            sms_id, batch_id = data.get("sms_id"), data.get("batch_id")
             loguru_logger.info(
-                f"SmsDeliveryReport[{settings.app_name}({settings.app_env}) | Sms({sms_id}) | Task({task_id}) | received]"  # noqa
+                f"SmsReport[{settings.app_name}({settings.app_env}) | received]"
             )
             obj_graph = pinject.new_object_graph(
                 modules=None,
@@ -72,13 +72,13 @@ if __name__ == "__main__":
                 else:
                     report_controller.sms_status_report(obj_data=data)
                 loguru_logger.info(
-                    f"SmsDeliveryReport[{settings.app_name}({settings.app_env}) | Sms({sms_id}) | Task({task_id}) | successful]"  # noqa
+                    f"SmsReport[{settings.app_name}({settings.app_env}) | successful]"
                 )
             except AppExceptionCase:
                 loguru_logger.info(
-                    f"SmsDeliveryReport[{settings.app_name}({settings.app_env}) | Sms({sms_id}) | Task({task_id}) | failed]"  # noqa
+                    f"SmsReport[{settings.app_name}({settings.app_env}) | failed]"
                 )
             consumer.commit()
             loguru_logger.info(
-                f"SmsDeliveryReport[{settings.app_name}({settings.app_env}) | Sms({sms_id}) | Task({task_id}) |  offset commit successful]\n"  # noqa
+                f"SmsReport[{settings.app_name}({settings.app_env}) | offset commit successful]\n"  # noqa
             )

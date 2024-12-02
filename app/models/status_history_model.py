@@ -11,7 +11,7 @@ class StatusHistoryModel(Base, BaseModel):
     __tablename__ = "sms_status_history"
     id = sa.Column(sa.UUID, primary_key=True, default=uuid.uuid4)
     sms_id = sa.Column(sa.String, nullable=False, index=True)
-    task_id = sa.Column(sa.String, nullable=False, index=True)
+    batch_id = sa.Column(sa.String, nullable=True, index=True)
     report_id = sa.Column(
         sa.ForeignKey("sms_delivery_reports.id"), nullable=False, index=True
     )

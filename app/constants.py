@@ -18,3 +18,18 @@ SMS_DELIVERED_STATUS = [
     "delivered_to_recipient_handset",
     "delivered",
 ]
+
+SMS_DISPATCH_FEEDBACK = "SMS_DISPATCH_FEEDBACK"
+
+
+class FeedbackStatusEnum(enum.Enum):
+    wrong_number_format = "wrong_number_format"
+    delivered = "delivered"
+    server_error = "server_error"
+    not_delivered = "not_delivered"
+    sent = "sent"
+
+
+class SmsStatusEnum(enum.Enum):
+    successful = "successful"
+    failed = "failed"

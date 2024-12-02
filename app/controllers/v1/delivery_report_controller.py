@@ -1,15 +1,29 @@
+from typing import List
+
 from fastapi_pagination import Params, paginate
 
-from app.constants import SMS_DELIVERED_STATUS, SortOrderEnum
+from app.constants import (
+    SMS_DELIVERED_STATUS,
+    SMS_DISPATCH_FEEDBACK,
+    FeedbackStatusEnum,
+    SmsStatusEnum,
+    SortOrderEnum,
+)
 from app.core.exceptions import AppException
 from app.models import DeliveryReportModel
+from app.producer import publish_to_kafka
 from app.repositories import (
     CallbackHistoryRepository,
     DeliveryReportRepository,
     SmsReportRepository,
     StatusHistoryRepository,
 )
-from app.utils import delivery_duration, remove_none_fields
+from app.utils import (
+    FeedbackValidator,
+    RecipientFeedback,
+    delivery_duration,
+    remove_none_fields,
+)
 
 
 class DeliveryReportController:
@@ -107,14 +121,17 @@ class DeliveryReportController:
         responses = obj_data.get("responses")
         user_id = obj_data.get("user_id")
         sms_id = obj_data.get("sms_id")
-        task_id = obj_data.get("task_id")
+        batch_id = obj_data.get("batch_id")
+        webhook_url = obj_data.get("webhook_url")
+        feedback = []
         for response in responses:
             delivery_report = self.delivery_report_repository.create(
                 obj_in={
                     "user_id": user_id,
                     "sms_id": sms_id,
-                    "task_id": task_id,
+                    "batch_id": batch_id,
                     "recipient": response.get("recipient"),
+                    "recipient_id": response.get("recipient_id"),
                     "route": obj_data.get("route"),
                     "submit_date": response.get("submit_date"),
                     "status": response.get("status"),
@@ -129,28 +146,57 @@ class DeliveryReportController:
                     "updated_by": user_id,
                 }
             )
-            self.delivery_duration(delivery_report)
-            if delivery_report.status == "successful":
-                self.sms_status(
-                    user_id=user_id,
-                    report_id=delivery_report.id,
-                    sms_id=sms_id,
-                    task_id=task_id,
-                    data={
-                        "status": response.get("message_status"),
-                        "status_date": response.get("message_status_date"),
-                    },
+            feedback.append(
+                RecipientFeedback(
+                    id_=response.get("recipient_id"),
+                    number=response.get("recipient"),
+                    status=self.response_status(response.get("status")),
                 )
-        self.sms_report(user_id, sms_id, task_id, obj_data.get("total_recipients"))
+            )
+            self.delivery_duration(delivery_report)
+            self.sms_status(
+                user_id=user_id,
+                report_id=delivery_report.id,
+                sms_id=sms_id,
+                batch_id=batch_id,
+                data={
+                    "status": response.get("message_status"),
+                    "status_date": response.get("message_status_date"),
+                },
+            )
+        self.sms_report(
+            user_id=user_id,
+            sms_id=sms_id,
+            batch_id=batch_id,
+            total_recipients=len(responses),
+            webhook_url=obj_data.get("webhook_url"),
+        )
+        self.publish_feedback(
+            user_id=user_id, sms_id=sms_id, webhook_url=webhook_url, feedback=feedback
+        )
 
-    def sms_report(self, user_id: str, sms_id: str, task_id: str, total_recipients: int):
-        successful = DeliveryReportModel.sms_report(sms_id, status="successful")
+    # noinspection PyMethodMayBeStatic
+    def response_status(self, status):
+        if status == SmsStatusEnum.successful.value:
+            return FeedbackStatusEnum.sent.value
+        return FeedbackStatusEnum.server_error.value
+
+    def sms_report(
+        self,
+        user_id: str,
+        sms_id: str,
+        batch_id: str,
+        webhook_url: str,
+        total_recipients: int,
+    ):
+        successful = DeliveryReportModel.sms_report_successful(sms_id=sms_id)
+        total_count = DeliveryReportModel.sms_report(sms_id=sms_id)
         try:
             self.sms_report_repository.update(
                 filter_params={"sms_id": sms_id},
                 obj_in={
                     "success_count": successful,
-                    "failure_count": total_recipients - successful,
+                    "failure_count": total_count - successful,
                 },
             )
         except AppException.NotFoundException:
@@ -158,7 +204,8 @@ class DeliveryReportController:
                 obj_in={
                     "user_id": user_id,
                     "sms_id": sms_id,
-                    "task_id": task_id,
+                    "batch_id": batch_id,
+                    "webhook_url": webhook_url,
                     "success_count": successful,
                     "failure_count": total_recipients - successful,
                     "created_by": user_id,
@@ -168,11 +215,11 @@ class DeliveryReportController:
         return None
 
     def sms_status(
-        self, user_id: str, report_id: str, sms_id: str, task_id: str, data: dict
+        self, user_id: str, report_id: str, sms_id: str, batch_id: str, data: dict
     ):
         status_data = {
             "sms_id": sms_id,
-            "task_id": task_id,
+            "batch_id": batch_id,
             "report_id": report_id,
             "current_status": data.get("status"),
             "status_date": data.get("status_date"),
@@ -229,15 +276,36 @@ class DeliveryReportController:
                 user_id=delivery_report.user_id,
                 report_id=delivery_report.id,
                 sms_id=delivery_report.sms_id,
-                task_id=delivery_report.task_id,
+                batch_id=delivery_report.batch_id,
                 data={
                     "status": delivery_report.message_status,
                     "status_date": delivery_report.message_status_date,
                 },
             )
             self.delivery_duration(delivery_report)
+            sms_report = self.sms_report_repository.find(
+                filter_param={"sms_id": delivery_report.sms_id}
+            )
+            self.publish_feedback(
+                user_id=delivery_report.user_id,
+                sms_id=delivery_report.sms_id,
+                webhook_url=sms_report.webhook_url,
+                feedback=[
+                    RecipientFeedback(
+                        id_=delivery_report.recipient_id,
+                        number=delivery_report.recipient,
+                        status=self.tracker_status(obj_data.get("message_status")),
+                    )
+                ],
+            )
         except AppException.NotFoundException:
             pass
+
+    # noinspection PyMethodMayBeStatic
+    def tracker_status(self, status):
+        if status in SMS_DELIVERED_STATUS:
+            return FeedbackStatusEnum.delivered.value
+        return FeedbackStatusEnum.not_delivered.value
 
     def delivery_duration(self, delvry_report):
         if delvry_report.message_status in SMS_DELIVERED_STATUS:
@@ -251,3 +319,22 @@ class DeliveryReportController:
                 },
             )
         return None
+
+    # noinspection PyMethodMayBeStatic
+    def publish_feedback(
+        self,
+        user_id: str,
+        sms_id: str,
+        feedback: List[RecipientFeedback],
+        webhook_url: str,
+    ):
+        if webhook_url:
+            publish_to_kafka(
+                SMS_DISPATCH_FEEDBACK,
+                FeedbackValidator(
+                    user_id=user_id,
+                    sms_id=sms_id,
+                    webhook_url=webhook_url,
+                    feedback=feedback,
+                ),
+            )
