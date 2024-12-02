@@ -33,4 +33,4 @@ WORKDIR /app_dir
 
 EXPOSE 8000
 
-CMD "./start_app.sh"
+CMD "./start_web.sh"
