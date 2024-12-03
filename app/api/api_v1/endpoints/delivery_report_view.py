@@ -22,7 +22,7 @@ from app.schema.v1 import (
 )
 
 delivery_report_router = APIRouter()
-delivery_report_base_url = "/sms/api/v1/delivery"
+delivery_report_base_url = "/sms/api/v1/report"
 
 obj_graph = pinject.new_object_graph(
     modules=None,
