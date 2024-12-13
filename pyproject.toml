@@ -1,10 +1,10 @@
 [tool.poetry]
-name = "nova-fastapi-microservice"
+name = "sms-report-service"
 version = "0.1.0"
-description = "design template for building microservice using fastapi"
+description = "microservice for keeping sms status reports"
 authors = ["Michael Asumadu <masumadu@archsolutions.online>"]
 readme = "README.md"
-packages = [{include = "nova_fastapi_microservice"}]
+packages = [{include = "sms_report_service"}]
 
 [tool.poetry.dependencies]
 python = "^3.10"
