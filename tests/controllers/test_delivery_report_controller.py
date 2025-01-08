@@ -8,7 +8,6 @@ class TestDeliveryReportController(BaseTestCase):
     @pytest.mark.controller
     def test_get_all_report(self, test_app):
         result = self.delivery_report_controller.get_all_report(
-            auth_user=self.mock_decode_token(self.delivery_model.user_id),
             page_params=Params(),
             query_params={},
         )
@@ -21,7 +20,6 @@ class TestDeliveryReportController(BaseTestCase):
     def test_get_sms_report(self, test_app):
         result = self.delivery_report_controller.get_sms_report(
             sms_id=str(self.sms_report_model.id),
-            auth_user=self.mock_decode_token(self.delivery_model.user_id),
             page_params=Params(),
             query_params={},
         )
@@ -35,7 +33,6 @@ class TestDeliveryReportController(BaseTestCase):
         result = self.delivery_report_controller.get_recipient_report(
             sms_id=str(self.sms_report_model.id),
             recipient=self.delivery_model.recipient,
-            auth_user=self.mock_decode_token(self.delivery_model.user_id),
             page_params=Params(),
             query_params={},
         )
