@@ -1,5 +1,6 @@
 from typing import List
 
+from fastapi.logger import logger
 from fastapi_pagination import Params, paginate
 
 from app.constants import (
@@ -11,7 +12,7 @@ from app.constants import (
 )
 from app.core.exceptions import AppException
 from app.models import DeliveryReportModel
-from app.producer import publish_to_kafka
+from app.producer import KafkaPublisher
 from app.repositories import (
     CallbackHistoryRepository,
     DeliveryReportRepository,
@@ -322,12 +323,15 @@ class DeliveryReportController:
         webhook_url: str,
     ):
         if webhook_url:
-            publish_to_kafka(
-                SMS_DISPATCH_FEEDBACK,
-                FeedbackValidator(
-                    user_id=user_id,
-                    sms_id=sms_id,
-                    webhook_url=webhook_url,
-                    feedback=feedback,
-                ),
-            )
+            try:
+                KafkaPublisher.publish_to_kafka(
+                    SMS_DISPATCH_FEEDBACK,
+                    FeedbackValidator(
+                        user_id=user_id,
+                        sms_id=sms_id,
+                        webhook_url=webhook_url,
+                        feedback=feedback,
+                    ),
+                )
+            except AppException.BadRequestException:
+                logger.error(f"FeedbackPublishError{sms_id, feedback}")
