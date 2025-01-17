@@ -46,7 +46,8 @@ if __name__ == "__main__":
         )
 
         for msg in consumer:
-            data = json.loads(msg.value)
+            message = json.loads(msg.value)
+            data = message.get("data")
             sms_id, batch_id = data.get("sms_id"), data.get("batch_id")
             loguru_logger.info(
                 f"SmsReport[{settings.app_name}({settings.app_env}) | received]"

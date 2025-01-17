@@ -322,16 +322,22 @@ class DeliveryReportController:
         feedback: List[RecipientFeedback],
         webhook_url: str,
     ):
+        from app.tasks import publish_to_rabbitmq
+
         if webhook_url:
+            message = {
+                "data": FeedbackValidator(
+                    user_id=user_id,
+                    sms_id=sms_id,
+                    webhook_url=webhook_url,
+                    feedback=feedback,
+                ),
+                "metadata": {"topic": SMS_DISPATCH_FEEDBACK},
+            }
             try:
                 KafkaPublisher.publish_to_kafka(
-                    SMS_DISPATCH_FEEDBACK,
-                    FeedbackValidator(
-                        user_id=user_id,
-                        sms_id=sms_id,
-                        webhook_url=webhook_url,
-                        feedback=feedback,
-                    ),
+                    topic=SMS_DISPATCH_FEEDBACK, value=message
                 )
             except AppException.BadRequestException:
+                publish_to_rabbitmq(data=message)
                 logger.error(f"FeedbackPublishError{sms_id, feedback}")

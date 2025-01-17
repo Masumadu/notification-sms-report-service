@@ -1,0 +1,1 @@
+from .kafka_recovery_task import publish_to_rabbitmq

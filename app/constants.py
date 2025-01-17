@@ -6,6 +6,8 @@ PRODUCTION_ENVIRONMENT = "production"
 UAT_ENVIRONMENT = "uat"
 DEVELOPMENT_ENVIRONMENT = "development"
 
+KAFKA_RECOVERY_QUEUE = "kafka_recovery"
+
 
 class SortOrderEnum(enum.Enum):
     asc = "asc"
