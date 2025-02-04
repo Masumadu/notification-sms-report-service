@@ -2,7 +2,7 @@ import uuid
 from datetime import date as ddate
 from datetime import datetime
 from decimal import Decimal
-from typing import Union
+from typing import Optional, Union
 
 from fastapi import Query
 from pydantic import BaseModel
@@ -38,6 +38,13 @@ class DeliveryReportSchema(BaseModel):
     delivery_duration_sec: Union[Decimal, None]
     error: Union[str, None]
     comment: Union[str, None]
+    created_at: datetime
+    created_by: str
+    updated_at: datetime
+    updated_by: str
+    is_deleted: bool
+    deleted_by: Optional[str]
+    deleted_at: Optional[datetime]
 
     class Config:
         orm_mode = True
@@ -49,6 +56,13 @@ class SmsReportSchema(BaseModel):
     batch_id: str
     success_count: Union[int, None]
     failure_count: Union[int, None]
+    created_at: datetime
+    created_by: str
+    updated_at: datetime
+    updated_by: str
+    is_deleted: bool
+    deleted_by: Optional[str]
+    deleted_at: Optional[datetime]
 
     class Config:
         orm_mode = True
@@ -63,6 +77,13 @@ class StatusHistorySchema(BaseModel):
     current_status: Union[str, None]
     status_date: Union[datetime, None]
     status_detail: Union[str, None]
+    created_at: datetime
+    created_by: str
+    updated_at: datetime
+    updated_by: str
+    is_deleted: bool
+    deleted_by: Optional[str]
+    deleted_at: Optional[datetime]
 
     class Config:
         orm_mode = True
@@ -71,12 +92,20 @@ class StatusHistorySchema(BaseModel):
 class CallbackHistorySchema(BaseModel):
     id: uuid.UUID
     sms_id: str
+    feedback_count: Union[int, None]
     url: str
     status_code: int
     is_successful: bool
     retry_count: int
     error: Union[str, None]
     comment: Union[str, None]
+    created_at: datetime
+    created_by: str
+    updated_at: datetime
+    updated_by: str
+    is_deleted: bool
+    deleted_by: Optional[str]
+    deleted_at: Optional[datetime]
 
     class Config:
         orm_mode = True

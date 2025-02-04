@@ -238,6 +238,7 @@ class DeliveryReportController:
         return self.callback_history_repository.create(
             obj_in={
                 "sms_id": obj_data.get("sms_id"),
+                "feedback_count": obj_data.get("feedback_count"),
                 "url": obj_data.get("url"),
                 "status_code": obj_data.get("status"),
                 "is_successful": obj_data.get("success"),
