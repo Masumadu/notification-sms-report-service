@@ -7,7 +7,6 @@ from app.constants import (
     SMS_DELIVERED_STATUS,
     SMS_DISPATCH_FEEDBACK,
     FeedbackStatusEnum,
-    SmsStatusEnum,
     SortOrderEnum,
 )
 from app.core.exceptions import AppException
@@ -144,7 +143,7 @@ class DeliveryReportController:
                 RecipientFeedback(
                     id_=response.get("recipient_id"),
                     number=response.get("recipient"),
-                    status=self.response_status(response.get("status")),
+                    status=response.get("feedback"),
                 )
             )
             self.delivery_duration(delivery_report)
@@ -168,12 +167,6 @@ class DeliveryReportController:
         self.publish_feedback(
             user_id=user_id, sms_id=sms_id, webhook_url=webhook_url, feedback=feedback
         )
-
-    # noinspection PyMethodMayBeStatic
-    def response_status(self, status):
-        if status == SmsStatusEnum.successful.value:
-            return FeedbackStatusEnum.sent.value
-        return FeedbackStatusEnum.server_error.value
 
     def sms_report(
         self,
