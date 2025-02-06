@@ -6,8 +6,7 @@ from typing import Optional, Union
 
 from fastapi import Query
 from pydantic import BaseModel
-
-from app.constants import SortOrderEnum
+from quantum_notify_auth.constants import SortOrderEnum
 
 
 class QuerySchema(BaseModel):

@@ -2,14 +2,20 @@ from typing import List
 
 from fastapi.logger import logger
 from fastapi_pagination import Params, paginate
-
-from app.constants import (
+from quantum_notify_auth.constants import (
     SMS_DELIVERED_STATUS,
     SMS_DISPATCH_FEEDBACK,
-    FeedbackStatusEnum,
+    SmsFeedbackStatusEnum,
     SortOrderEnum,
 )
-from app.core.exceptions import AppException
+from quantum_notify_auth.exceptions import AppException
+from quantum_notify_auth.utils import (
+    FeedbackValidator,
+    RecipientFeedbackValidator,
+    delivery_duration,
+    remove_none_fields,
+)
+
 from app.models import DeliveryReportModel
 from app.producer import KafkaPublisher
 from app.repositories import (
@@ -17,12 +23,6 @@ from app.repositories import (
     DeliveryReportRepository,
     SmsReportRepository,
     StatusHistoryRepository,
-)
-from app.utils import (
-    FeedbackValidator,
-    RecipientFeedback,
-    delivery_duration,
-    remove_none_fields,
 )
 
 
@@ -140,7 +140,7 @@ class DeliveryReportController:
                 }
             )
             feedback.append(
-                RecipientFeedback(
+                RecipientFeedbackValidator(
                     id_=response.get("recipient_id"),
                     number=response.get("recipient"),
                     status=response.get("feedback"),
@@ -279,7 +279,7 @@ class DeliveryReportController:
                 sms_id=delivery_report.sms_id,
                 webhook_url=sms_report.webhook_url,
                 feedback=[
-                    RecipientFeedback(
+                    RecipientFeedbackValidator(
                         id_=delivery_report.recipient_id,
                         number=delivery_report.recipient,
                         status=self.tracker_status(obj_data.get("message_status")),
@@ -292,8 +292,8 @@ class DeliveryReportController:
     # noinspection PyMethodMayBeStatic
     def tracker_status(self, status):
         if status in SMS_DELIVERED_STATUS:
-            return FeedbackStatusEnum.delivered.value
-        return FeedbackStatusEnum.not_delivered.value
+            return SmsFeedbackStatusEnum.delivered.value
+        return SmsFeedbackStatusEnum.not_delivered.value
 
     def delivery_duration(self, delvry_report):
         if delvry_report.message_status in SMS_DELIVERED_STATUS:
@@ -313,7 +313,7 @@ class DeliveryReportController:
         self,
         user_id: str,
         sms_id: str,
-        feedback: List[RecipientFeedback],
+        feedback: List[RecipientFeedbackValidator],
         webhook_url: str,
     ):
         from app.tasks import publish_to_rabbitmq

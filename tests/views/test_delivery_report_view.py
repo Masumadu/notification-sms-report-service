@@ -6,7 +6,7 @@ from app.api.api_v1.endpoints import delivery_report_base_url
 from tests.base_test_case import BaseTestCase
 
 
-@mock.patch("quantum_notify_auth.inter_service_request.DataRequest.http_request")
+@mock.patch("quantum_notify_auth.utils.service_request.DataRequest.http_request")
 @mock.patch("app.KafkaPublisher")
 class TestDeliveryReportView(BaseTestCase):
     @pytest.mark.view

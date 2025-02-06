@@ -3,8 +3,8 @@ import os
 import fakeredis
 import pytest
 from fastapi.testclient import TestClient
+from quantum_notify_auth import constants
 
-from app import constants
 from app.controllers.v1 import DeliveryReportController
 from app.core.database import Base, engine, get_db_session
 from app.models import (
@@ -82,7 +82,7 @@ class BaseTestCase(MockSideEffects):
             fakeredis.FakeStrictRedis(decode_responses=True),
         )
         self.jwt_decode = mocker.patch(
-            "quantum_notify_auth.util.jwt.decode",
+            "quantum_notify_auth.utils.util.jwt.decode",
             return_value=self.mock_decode_token(str(self.delivery_model.user_id)),
         )
         mocker.patch("app.core.log.MailHandler.send_mail")
