@@ -10,8 +10,8 @@ from quantum_notify_auth.constants import (
 )
 from quantum_notify_auth.exceptions import AppException
 from quantum_notify_auth.utils import (
-    FeedbackValidator,
-    RecipientFeedbackValidator,
+    SmsFeedbackValidator,
+    SmsRecipientFeedbackValidator,
     delivery_duration,
     remove_none_fields,
 )
@@ -140,7 +140,7 @@ class DeliveryReportController:
                 }
             )
             feedback.append(
-                RecipientFeedbackValidator(
+                SmsRecipientFeedbackValidator(
                     id_=response.get("recipient_id"),
                     number=response.get("recipient"),
                     status=response.get("feedback"),
@@ -279,7 +279,7 @@ class DeliveryReportController:
                 sms_id=delivery_report.sms_id,
                 webhook_url=sms_report.webhook_url,
                 feedback=[
-                    RecipientFeedbackValidator(
+                    SmsRecipientFeedbackValidator(
                         id_=delivery_report.recipient_id,
                         number=delivery_report.recipient,
                         status=self.tracker_status(obj_data.get("message_status")),
@@ -313,14 +313,14 @@ class DeliveryReportController:
         self,
         user_id: str,
         sms_id: str,
-        feedback: List[RecipientFeedbackValidator],
+        feedback: List[SmsRecipientFeedbackValidator],
         webhook_url: str,
     ):
         from app.tasks import publish_to_rabbitmq
 
         if webhook_url:
             message = {
-                "data": FeedbackValidator(
+                "data": SmsFeedbackValidator(
                     user_id=user_id,
                     sms_id=sms_id,
                     webhook_url=webhook_url,
