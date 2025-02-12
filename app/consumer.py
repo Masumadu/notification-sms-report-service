@@ -77,7 +77,7 @@ if __name__ == "__main__":
                     f"SmsReport[{settings.app_name}({settings.app_env}) | successful]"
                 )
             except AppExceptionCase:
-                loguru_logger.info(
+                loguru_logger.error(
                     f"SmsReport[{settings.app_name}({settings.app_env}) | failed]"
                 )
             consumer.commit()

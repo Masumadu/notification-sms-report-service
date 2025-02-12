@@ -1,6 +1,5 @@
 from typing import List
 
-from fastapi.logger import logger
 from fastapi_pagination import Params, paginate
 from quantum_notify_auth.constants import (
     SMS_DELIVERED_STATUS,
@@ -8,7 +7,7 @@ from quantum_notify_auth.constants import (
     SmsFeedbackStatusEnum,
     SortOrderEnum,
 )
-from quantum_notify_auth.exceptions import AppException
+from quantum_notify_auth.exceptions import AppException, error_log
 from quantum_notify_auth.utils import (
     SmsFeedbackValidator,
     SmsRecipientFeedbackValidator,
@@ -334,4 +333,4 @@ class DeliveryReportController:
                 )
             except AppException.BadRequestException:
                 publish_to_rabbitmq(data=message)
-                logger.error(f"FeedbackPublishError{sms_id, feedback}")
+                error_log(f"FeedbackPublishError{sms_id, feedback}")
