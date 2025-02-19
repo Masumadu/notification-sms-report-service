@@ -7,6 +7,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from app.core.database import Base, get_db_session
 
 from .base_model import BaseModel
+from datetime import datetime, date
 
 
 class DeliveryReportModel(Base, BaseModel):
@@ -52,6 +53,27 @@ class DeliveryReportModel(Base, BaseModel):
             result = (
                 db_session.query(sa.func.count(cls.recipient.distinct()))
                 .filter(sa.and_(cls.sms_id == sms_id))
+                .scalar()
+            )
+        return result
+    
+    @classmethod
+    def count_successful_user_deliveries_per_month(cls, user_id: str):
+        current_date = date.today().strftime("%Y-%m-%d")
+        given_date = datetime.strptime(current_date, "%Y-%m-%d")
+        year = given_date.year
+        month = given_date.month
+        with get_db_session() as db_session:
+            result = (
+                db_session.query(sa.func.count(cls.id))
+                .filter(
+                    sa.and_(
+                        cls.user_id == user_id,
+                        cls.status == SmsDispatchStatusEnum.successful.value,
+                        sa.extract("year", cls.message_status_date) == year,
+                        sa.extract("month", cls.message_status_date) == month,
+                    )
+                )
                 .scalar()
             )
         return result

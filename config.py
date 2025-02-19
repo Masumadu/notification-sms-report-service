@@ -47,7 +47,7 @@ class BaseConfig(BaseSettings):
     keycloak_uri: str = ""
     keycloak_realm: str = ""
     # inter service http request
-    internal_service_ssl: str = True
+    internal_service_ssl: bool = True
     user_service_base_url: str = ""
     # kafka configuration
     kafka_bootstrap_servers: str = ""
