@@ -16,7 +16,7 @@ from quantum_notify_auth.utils import (
     generate_sms_limit_cache_key
 )
 from quantum_notify_auth.constants import (
-    TESTING_ENVIRONMENT,
+    UAT_ENVIRONMENT,
     DEVELOPMENT_ENVIRONMENT
 )
 
@@ -176,7 +176,7 @@ class DeliveryReportController:
         self.publish_feedback(
             user_id=user_id, sms_id=sms_id, webhook_url=webhook_url, feedback=feedback
         )
-        if settings.app_env in [TESTING_ENVIRONMENT, DEVELOPMENT_ENVIRONMENT]:
+        if settings.app_env in [UAT_ENVIRONMENT, DEVELOPMENT_ENVIRONMENT]:
            sms_report_success_count = DeliveryReportModel.count_successful_user_deliveries_per_month(user_id)
            self.redis_server.set(sms_limit_cache_key, sms_report_success_count ,ex= 60 * 60 * 24 * 40)
 
