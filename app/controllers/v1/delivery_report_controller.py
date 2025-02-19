@@ -24,7 +24,6 @@ from app.repositories import (
     SmsReportRepository,
     StatusHistoryRepository,
 )
-from datetime import date
 from app.services import RedisService
 
 
@@ -121,7 +120,6 @@ class DeliveryReportController:
         batch_id = obj_data.get("batch_id")
         webhook_url = obj_data.get("webhook_url")
         feedback = []
-        today_date = date.today().strftime("%Y-%m-%d")
         sms_limit_cache_key= generate_sms_limit_cache_key(user_id)
         for response in responses:
             delivery_report = self.delivery_report_repository.create(
@@ -173,7 +171,7 @@ class DeliveryReportController:
         self.publish_feedback(
             user_id=user_id, sms_id=sms_id, webhook_url=webhook_url, feedback=feedback
         )
-        sms_report_success_count = DeliveryReportModel.count_successful_user_deliveries_per_month(user_id, today_date)
+        sms_report_success_count = DeliveryReportModel.count_successful_user_deliveries_per_month(user_id)
         self.redis_server.set(sms_limit_cache_key, sms_report_success_count ,ex= 60 * 60 * 24 * 40)
 
     def sms_report(

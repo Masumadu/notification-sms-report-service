@@ -7,7 +7,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from app.core.database import Base, get_db_session
 
 from .base_model import BaseModel
-from datetime import datetime
+from datetime import datetime, date
 
 
 class DeliveryReportModel(Base, BaseModel):
@@ -58,8 +58,9 @@ class DeliveryReportModel(Base, BaseModel):
         return result
     
     @classmethod
-    def count_successful_user_deliveries_per_month(cls, user_id: str, date: str):
-        given_date = datetime.strptime(date, "%Y-%m-%d")
+    def count_successful_user_deliveries_per_month(cls, user_id: str):
+        current_date = date.today().strftime("%Y-%m-%d")
+        given_date = datetime.strptime(current_date, "%Y-%m-%d")
         year = given_date.year
         month = given_date.month
         with get_db_session() as db_session:
