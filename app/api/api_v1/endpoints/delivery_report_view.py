@@ -20,6 +20,7 @@ from app.schema.v1 import (
     SmsReportSchema,
     StatusHistorySchema,
 )
+from app.services import RedisService
 
 delivery_report_router = APIRouter()
 delivery_report_base_url = "/sms/report/api/v1"
@@ -32,6 +33,7 @@ obj_graph = pinject.new_object_graph(
         SmsReportRepository,
         StatusHistoryRepository,
         CallbackHistoryRepository,
+        RedisService
     ],
 )
 report_controller: DeliveryReportController = obj_graph.provide(DeliveryReportController)

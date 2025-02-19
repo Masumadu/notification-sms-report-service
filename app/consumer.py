@@ -14,6 +14,7 @@ from quantum_notify_auth.exceptions import AppExceptionCase  # noqa: E402
 
 from app import create_app  # noqa: E402
 from config import settings  # noqa: E402
+from app.services import RedisService
 
 if __name__ == "__main__":
     loguru_logger.info("CONNECTING TO KAFKA SERVER")
@@ -61,6 +62,7 @@ if __name__ == "__main__":
                     SmsReportRepository,
                     StatusHistoryRepository,
                     CallbackHistoryRepository,
+                    RedisService
                 ],
             )
             report_controller: DeliveryReportController = obj_graph.provide(
