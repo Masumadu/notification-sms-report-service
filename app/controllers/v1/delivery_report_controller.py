@@ -13,6 +13,7 @@ from quantum_notify_auth.utils import (
     SmsRecipientFeedbackValidator,
     delivery_duration,
     remove_none_fields,
+    generate_sms_limit_cache_key
 )
 
 from app.models import DeliveryReportModel
@@ -25,9 +26,6 @@ from app.repositories import (
 )
 from datetime import date
 from app.services import RedisService
-from quantum_notify_auth.utils import (
-    generate_sms_limit_cache_key
-)
 
 
 class DeliveryReportController:
