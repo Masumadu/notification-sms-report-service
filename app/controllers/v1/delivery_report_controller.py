@@ -15,6 +15,10 @@ from quantum_notify_auth.utils import (
     remove_none_fields,
     generate_sms_limit_cache_key
 )
+from quantum_notify_auth.constants import (
+    UAT_ENVIRONMENT,
+    DEVELOPMENT_ENVIRONMENT
+)
 
 from app.models import DeliveryReportModel
 from app.producer import KafkaPublisher
@@ -25,6 +29,7 @@ from app.repositories import (
     StatusHistoryRepository,
 )
 from app.services import RedisService
+from config import settings
 
 
 class DeliveryReportController:
@@ -171,8 +176,9 @@ class DeliveryReportController:
         self.publish_feedback(
             user_id=user_id, sms_id=sms_id, webhook_url=webhook_url, feedback=feedback
         )
-        sms_report_success_count = DeliveryReportModel.count_successful_user_deliveries_per_month(user_id)
-        self.redis_server.set(sms_limit_cache_key, sms_report_success_count ,ex= 60 * 60 * 24 * 40)
+        if settings.app_env in [UAT_ENVIRONMENT, DEVELOPMENT_ENVIRONMENT]:
+           sms_report_success_count = DeliveryReportModel.count_successful_user_deliveries_per_month(user_id)
+           self.redis_server.set(sms_limit_cache_key, sms_report_success_count ,ex= 60 * 60 * 24 * 40)
 
     def sms_report(
         self,
