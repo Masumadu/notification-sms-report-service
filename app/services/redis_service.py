@@ -1,4 +1,4 @@
-from quantum_notify_auth.exceptions import critical_log_with_alert, exception_message
+from quantum_notify_auth.exceptions import critical_log, exception_message
 from redis.exceptions import RedisError
 
 from app.core.service_interfaces import CacheServiceInterface
@@ -18,7 +18,7 @@ class RedisService(CacheServiceInterface):
             self.redis.set(name, self.stringify(value), ex)
             return True
         except RedisError as exc:
-            critical_log_with_alert(
+            critical_log(
                 exc=exception_message(error="RedisError", message=str(exc))
             )
             return False
@@ -28,7 +28,7 @@ class RedisService(CacheServiceInterface):
             data = self.redis.get(self.stringify(name))
             return data if data else None
         except RedisError as exc:
-            critical_log_with_alert(
+            critical_log(
                 exc=exception_message(error="RedisError", message=str(exc))
             )
             return False
@@ -38,7 +38,7 @@ class RedisService(CacheServiceInterface):
             self.redis.delete(self.stringify(name))
             return True
         except RedisError as exc:
-            critical_log_with_alert(
+            critical_log(
                 exc=exception_message(error="RedisError", message=str(exc))
             )
             return False
