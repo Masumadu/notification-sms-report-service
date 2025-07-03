@@ -7,10 +7,9 @@ from tests.base_test_case import BaseTestCase
 
 
 @mock.patch("quantum_notify_auth.utils.service_request.DataRequest.http_request")
-@mock.patch("app.KafkaPublisher")
 class TestDeliveryReportView(BaseTestCase):
     @pytest.mark.view
-    def test_get_all_report(self, mock_kafka, mock_service_request, test_app):
+    def test_get_all_report(self, mock_service_request, test_app):
         with test_app as test_client:
             mock_service_request.return_value = self.user_service_find_user(
                 user_id=str(self.delivery_model.user_id)
@@ -24,7 +23,7 @@ class TestDeliveryReportView(BaseTestCase):
         assert isinstance(response_data, dict)
 
     @pytest.mark.view
-    def test_sms_report(self, mock_kafka, mock_service_request, test_app):
+    def test_sms_report(self, mock_service_request, test_app):
         with test_app as test_client:
             mock_service_request.return_value = self.user_service_find_user(
                 user_id=str(self.delivery_model.user_id)
@@ -39,7 +38,7 @@ class TestDeliveryReportView(BaseTestCase):
         assert isinstance(response_data, dict)
 
     @pytest.mark.view
-    def test_get_recipient_report(self, mock_kafka, mock_service_request, test_app):
+    def test_get_recipient_report(self, mock_service_request, test_app):
         with test_app as test_client:
             mock_service_request.return_value = self.user_service_find_user(
                 user_id=str(self.delivery_model.user_id)
@@ -54,7 +53,7 @@ class TestDeliveryReportView(BaseTestCase):
         assert isinstance(response_data, dict)
 
     @pytest.mark.view
-    def test_get_report_status(self, mock_kafka, mock_service_request, test_app):
+    def test_get_report_status(self, mock_service_request, test_app):
         with test_app as test_client:
             mock_service_request.return_value = self.user_service_find_user(
                 user_id=str(self.delivery_model.user_id)
@@ -69,7 +68,7 @@ class TestDeliveryReportView(BaseTestCase):
         assert isinstance(response_data, list)
 
     @pytest.mark.view
-    def test_sms_callback_history(self, mock_kafka, mock_service_request, test_app):
+    def test_sms_callback_history(self, mock_service_request, test_app):
         with test_app as test_client:
             mock_service_request.return_value = self.user_service_find_user(
                 user_id=str(self.delivery_model.user_id)
