@@ -9,7 +9,7 @@ class DeliveryTestData:
             "recipient": "+233247049596",
             "route": "npontu",
             "status": "successful",
-            "message_id": None,
+            "message_id": "d84b54abe09db4868bc90a",
             "message_ack_date": None,
             "message_status": "successful",
             "message_status_date": None,
@@ -57,6 +57,7 @@ class DeliveryTestData:
             "total_recipients": 2,
             "batch_id": "71a926ef-0396-4a54-9503-e527a6b5d423",
             "route": "wirepick",
+            "webhook_url": "https",
             "responses": [
                 {
                     "recipient": "+233247049596",
@@ -98,4 +99,25 @@ class DeliveryTestData:
             "comment": None,
             "created_by": "27d616dc-ae3c-4c7f-9e48-f9128b9c8e66",
             "updated_by": "27d616dc-ae3c-4c7f-9e48-f9128b9c8e66",
+        }
+
+    @property
+    def add_callback(self):
+        return {
+            "sms_id": "50fdd282-9eb8-496b-861d-c9f8ed58abfd",
+            "url": "http://localhost:8002/sms/",
+            "status": 404,
+            "is_successful": False,
+            "retry_count": 0,
+            "error": None,
+            "comment": None,
+            "user_id": "27d616dc-ae3c-4c7f-9e48-f9128b9c8e66",
+        }
+
+    def status_report(self, msg_id="d84b54abe09db4868bc90a"):
+        return {
+            "message_id": msg_id,
+            "message_status": "accepted",
+            "message_status_date": "2024-11-19 04:27:33",
+            "final_status": True,
         }

@@ -32,3 +32,10 @@ class TestDeliveryReportModel(BaseTestCase):
         assert hasattr(result, "is_deleted")
         assert hasattr(result, "deleted_at")
         assert hasattr(result, "deleted_by")
+
+    @pytest.mark.model
+    def test_delivery_count(self, test_app):
+        result = DeliveryReportModel.count_successful_user_deliveries_per_month(
+            self.delivery_model.user_id
+        )
+        assert not result

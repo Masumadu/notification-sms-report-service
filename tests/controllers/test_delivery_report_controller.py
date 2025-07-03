@@ -1,6 +1,9 @@
+from unittest import mock
+
 import pytest
 from fastapi_pagination import Page, Params
 
+from app.models import CallbackHistoryModel
 from tests.base_test_case import BaseTestCase
 
 
@@ -67,3 +70,38 @@ class TestDeliveryReportController(BaseTestCase):
         assert result
         assert isinstance(result, Page)
         assert isinstance(result.items, list)
+
+    @pytest.mark.controller
+    def test_sms_callback(self, test_app):
+        result = self.delivery_report_controller.sms_callback(
+            obj_data=self.delivery_test_data.add_callback
+        )
+
+        assert result
+        assert isinstance(result, CallbackHistoryModel)
+
+    @pytest.mark.controller
+    def test_sms_status_report(self, test_app):
+        result = self.delivery_report_controller.sms_status_report(
+            obj_data=self.delivery_test_data.status_report()
+        )
+        assert not result
+
+    @pytest.mark.controller
+    def test_sms_status_report_not_found_exc(self, test_app):
+        result = self.delivery_report_controller.sms_status_report(
+            obj_data=self.delivery_test_data.status_report(msg_id="invalid")
+        )
+        assert not result
+
+    @pytest.mark.controller
+    @mock.patch(
+        "app.controllers.v1.delivery_report_controller.KafkaPublisher.publish_to_kafka"
+    )
+    def test_kafka_exc(self, kafka_mock, test_app):
+        kafka_mock.side_effect = self.mock_kafka_exception
+        result = self.delivery_report_controller.recipient_report(
+            obj_data=self.delivery_test_data.recipient_report
+        )
+
+        assert result is None

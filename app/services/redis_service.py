@@ -18,9 +18,7 @@ class RedisService(CacheServiceInterface):
             self.redis.set(name, self.stringify(value), ex)
             return True
         except RedisError as exc:
-            critical_log(
-                exc=exception_message(error="RedisError", message=str(exc))
-            )
+            critical_log(exc=exception_message(error="RedisError", message=str(exc)))
             return False
 
     def get(self, name: str):
@@ -28,9 +26,7 @@ class RedisService(CacheServiceInterface):
             data = self.redis.get(self.stringify(name))
             return data if data else None
         except RedisError as exc:
-            critical_log(
-                exc=exception_message(error="RedisError", message=str(exc))
-            )
+            critical_log(exc=exception_message(error="RedisError", message=str(exc)))
             return False
 
     def delete(self, name: str):
@@ -38,10 +34,11 @@ class RedisService(CacheServiceInterface):
             self.redis.delete(self.stringify(name))
             return True
         except RedisError as exc:
-            critical_log(
-                exc=exception_message(error="RedisError", message=str(exc))
-            )
+            critical_log(exc=exception_message(error="RedisError", message=str(exc)))
             return False
+
+    def get_client(self):
+        return self.redis.get_client()
 
     # noinspection PyMethodMayBeStatic
     def stringify(self, key: str):
