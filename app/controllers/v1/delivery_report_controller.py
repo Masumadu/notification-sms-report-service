@@ -2,8 +2,10 @@ from typing import List
 
 from fastapi_pagination import Params, paginate
 from quantum_notify_auth.constants import (
+    DEVELOPMENT_ENVIRONMENT,
     SMS_DELIVERED_STATUS,
     SMS_DISPATCH_FEEDBACK,
+    UAT_ENVIRONMENT,
     SmsFeedbackStatusEnum,
     SortOrderEnum,
 )
@@ -12,12 +14,8 @@ from quantum_notify_auth.utils import (
     SmsFeedbackValidator,
     SmsRecipientFeedbackValidator,
     delivery_duration,
+    generate_sms_limit_cache_key,
     remove_none_fields,
-    generate_sms_limit_cache_key
-)
-from quantum_notify_auth.constants import (
-    UAT_ENVIRONMENT,
-    DEVELOPMENT_ENVIRONMENT
 )
 
 from app.models import DeliveryReportModel
@@ -125,7 +123,7 @@ class DeliveryReportController:
         batch_id = obj_data.get("batch_id")
         webhook_url = obj_data.get("webhook_url")
         feedback = []
-        sms_limit_cache_key= generate_sms_limit_cache_key(user_id)
+        sms_limit_cache_key = generate_sms_limit_cache_key(user_id)
         for response in responses:
             delivery_report = self.delivery_report_repository.create(
                 obj_in={
@@ -177,8 +175,12 @@ class DeliveryReportController:
             user_id=user_id, sms_id=sms_id, webhook_url=webhook_url, feedback=feedback
         )
         if settings.app_env in [UAT_ENVIRONMENT, DEVELOPMENT_ENVIRONMENT]:
-           sms_report_success_count = DeliveryReportModel.count_successful_user_deliveries_per_month(user_id)
-           self.redis_server.set(sms_limit_cache_key, sms_report_success_count ,ex= 60 * 60 * 24 * 40)
+            sms_report_success_count = (
+                DeliveryReportModel.count_successful_user_deliveries_per_month(user_id)
+            )
+            self.redis_server.set(
+                sms_limit_cache_key, sms_report_success_count, ex=60 * 60 * 24 * 40
+            )
 
     def sms_report(
         self,
@@ -197,6 +199,7 @@ class DeliveryReportController:
                     "success_count": successful,
                     "failure_count": total_count - successful,
                 },
+                suppress_log=True,
             )
         except AppException.NotFoundException:
             self.sms_report_repository.create(
@@ -232,6 +235,7 @@ class DeliveryReportController:
                 filter_params={"report_id": report_id},
                 many=False,
                 paginated_objects=False,
+                suppress_log=True,
             )
             status_data["previous_status"] = existing_status.current_status
         except AppException.NotFoundException:
@@ -240,20 +244,30 @@ class DeliveryReportController:
         return None
 
     def sms_callback(self, obj_data: dict):
-        return self.callback_history_repository.create(
-            obj_in={
-                "sms_id": obj_data.get("sms_id"),
-                "feedback_count": obj_data.get("feedback_count"),
-                "url": obj_data.get("url"),
-                "status_code": obj_data.get("status"),
-                "is_successful": obj_data.get("success"),
-                "retry_count": obj_data.get("retry"),
-                "error": obj_data.get("error"),
-                "comment": obj_data.get("comment"),
-                "created_by": obj_data.get("user_id"),
-                "updated_by": obj_data.get("user_id"),
-            }
-        )
+        try:
+            existing_callback = self.callback_history_repository.find_by_id(
+                obj_id=obj_data.get("callback_id"), suppress_log=True
+            )
+            return self.callback_history_repository.update_by_id(
+                obj_id=existing_callback.id,
+                obj_in={"retry_count": existing_callback.retry_count + 1},
+            )
+        except AppException.NotFoundException:
+            return self.callback_history_repository.create(
+                obj_in={
+                    "id": obj_data.get("callback_id"),
+                    "sms_id": obj_data.get("sms_id"),
+                    "feedback_count": obj_data.get("feedback_count"),
+                    "url": obj_data.get("url"),
+                    "status_code": obj_data.get("status"),
+                    "is_successful": obj_data.get("success"),
+                    "retry_count": obj_data.get("retry"),
+                    "error": obj_data.get("error"),
+                    "comment": obj_data.get("comment"),
+                    "created_by": obj_data.get("user_id"),
+                    "updated_by": obj_data.get("user_id"),
+                }
+            )
 
     def sms_callback_history(self, sms_id: str, page_params: Params):
         return self.callback_history_repository.find_all(
@@ -271,6 +285,7 @@ class DeliveryReportController:
                     "is_final_status": obj_data.get("final_status"),
                     "error": obj_data.get("error"),
                 },
+                suppress_log=True,
             )
             self.sms_status(
                 user_id=delivery_report.user_id,
@@ -284,7 +299,7 @@ class DeliveryReportController:
             )
             self.delivery_duration(delivery_report)
             sms_report = self.sms_report_repository.find(
-                filter_param={"sms_id": delivery_report.sms_id}
+                filter_param={"sms_id": delivery_report.sms_id}, suppress_log=True
             )
             self.publish_feedback(
                 user_id=delivery_report.user_id,
@@ -328,7 +343,7 @@ class DeliveryReportController:
         feedback: List[SmsRecipientFeedbackValidator],
         webhook_url: str,
     ):
-        from app.tasks import publish_to_rabbitmq
+        from app.tasks import send_to_retry_queue
 
         if webhook_url:
             message = {
@@ -345,5 +360,5 @@ class DeliveryReportController:
                     topic=SMS_DISPATCH_FEEDBACK, value=message
                 )
             except AppException.BadRequestException:
-                publish_to_rabbitmq(data=message)
+                send_to_retry_queue(data=message)
                 error_log(f"FeedbackPublishError{sms_id, feedback}")

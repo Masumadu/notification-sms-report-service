@@ -62,7 +62,7 @@ class SQLBaseRepository(CRUDRepositoryInterface):
             db_session.refresh(db_obj)
         return db_obj
 
-    def update_by_id(self, obj_id, obj_in) -> Base:
+    def update_by_id(self, obj_id, obj_in, suppress_log=False) -> Base:
         """
         :param obj_id: {int} id of object to update
         :param obj_in: {dict} update data. This data will be used to update
@@ -73,7 +73,7 @@ class SQLBaseRepository(CRUDRepositoryInterface):
         assert obj_in, "Missing update data"
         assert isinstance(obj_in, dict), "Update data should be a dictionary"
 
-        db_obj = self.find_by_id(obj_id)
+        db_obj = self.find_by_id(obj_id, suppress_log)
         with get_db_session() as db_session:
             for field in obj_in:
                 if hasattr(db_obj, field):
@@ -83,13 +83,13 @@ class SQLBaseRepository(CRUDRepositoryInterface):
             db_session.refresh(db_obj)
         return db_obj
 
-    def update(self, filter_params, obj_in):
+    def update(self, filter_params, obj_in, suppress_log=False):
         """
         :param filter_params: {dict}
         :param obj_in: {dict}
         :return: model_object - Returns an instance object of the model passed
         """
-        db_obj = self.find(filter_params)
+        db_obj = self.find(filter_params, suppress_log)
         with get_db_session() as db_session:
             for field in obj_in:
                 if hasattr(db_obj, field):
@@ -99,31 +99,31 @@ class SQLBaseRepository(CRUDRepositoryInterface):
             db_session.refresh(db_obj)
         return db_obj
 
-    def delete_by_id(self, obj_id):
+    def delete_by_id(self, obj_id, suppress_log=False):
         """
         :param obj_id:
         :return:
         """
 
-        db_obj = self.find_by_id(obj_id)
+        db_obj = self.find_by_id(obj_id, suppress_log)
         with get_db_session() as db_session:
             db_session.delete(db_obj)
             db_session.commit()
         return True
 
-    def delete(self, filter_params: dict):
+    def delete(self, filter_params: dict, suppress_log=False):
         """
         :param filter_params:
         :return:
         """
 
-        db_obj = self.find(filter_params)
+        db_obj = self.find(filter_params, suppress_log)
         with get_db_session() as db_session:
             db_session.delete(db_obj)
             db_session.commit()
         return True
 
-    def find_by_id(self, obj_id) -> Base:
+    def find_by_id(self, obj_id, suppress_log=False) -> Base:
         """
         returns an object matching the specified id if it exists in the database
         :param obj_id: id of object to query
@@ -135,11 +135,12 @@ class SQLBaseRepository(CRUDRepositoryInterface):
             db_obj = db_session.query(self.model).get(obj_id)
             if not db_obj:
                 raise AppException.NotFoundException(
-                    error_message=f"{self.object_name}({obj_id}) does not exist"
+                    error_message=f"{self.object_name}({obj_id}) does not exist",
+                    suppress=suppress_log,
                 )
         return db_obj
 
-    def find(self, filter_param: dict) -> Base:
+    def find(self, filter_param: dict, suppress_log=False) -> Base:
         """
         This method returns the first object that matches the query parameters specified
         :param filter_param {dict}. Parameters to be filtered by
@@ -153,7 +154,8 @@ class SQLBaseRepository(CRUDRepositoryInterface):
             db_obj = db_session.query(self.model).filter_by(**filter_param).first()
             if not db_obj:
                 raise AppException.NotFoundException(
-                    error_message=f"{self.object_name}({filter_param}) does not exist"
+                    error_message=f"{self.object_name}({filter_param}) does not exist",
+                    suppress=suppress_log,
                 )
         return db_obj
 
@@ -193,6 +195,7 @@ class SQLBaseRepository(CRUDRepositoryInterface):
         paginated_objects: bool = True,
         page_params: Params = None,
         many: bool = True,
+        suppress_log: bool = False,
     ):
         with get_db_session() as db_session:
             if columns:
@@ -224,6 +227,7 @@ class SQLBaseRepository(CRUDRepositoryInterface):
                 paginated_objects=paginated_objects,
                 page_params=page_params,
                 many=many,
+                suppress_log=suppress_log,
             )
 
     def _build_keyword_query(self, keyword: str) -> set:
@@ -357,6 +361,7 @@ class SQLBaseRepository(CRUDRepositoryInterface):
         paginated_objects: bool = True,
         page_params: Params = None,
         many: bool = True,
+        suppress_log=False,
     ):
         if paginated and page_params:
             paginated_ = paginate(query, params=page_params)
@@ -365,7 +370,8 @@ class SQLBaseRepository(CRUDRepositoryInterface):
             db_obj = query.first()
             if not db_obj:
                 raise AppException.NotFoundException(
-                    error_message=f"{self.object_name} does not exist"
+                    error_message=f"{self.object_name} does not exist",
+                    suppress=suppress_log,
                 )
             return db_obj
         return query.all()

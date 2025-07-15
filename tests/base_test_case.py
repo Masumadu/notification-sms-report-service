@@ -87,4 +87,4 @@ class BaseTestCase(MockSideEffects):
         mocker.patch(
             "app.controllers.v1.delivery_report_controller.KafkaPublisher.publish_to_kafka"
         )
-        mocker.patch("app.tasks.publish_to_rabbitmq")
+        mocker.patch("app.tasks.send_to_retry_queue")
