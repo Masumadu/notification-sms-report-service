@@ -1,3 +1,6 @@
+import uuid
+
+
 class DeliveryTestData:
     @property
     def existing_delivery(self):
@@ -104,6 +107,7 @@ class DeliveryTestData:
     @property
     def add_callback(self):
         return {
+            "callback_id": str(uuid.uuid4()),
             "sms_id": "50fdd282-9eb8-496b-861d-c9f8ed58abfd",
             "url": "http://localhost:8002/sms/",
             "status": 404,

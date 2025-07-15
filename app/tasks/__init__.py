@@ -1,1 +1,1 @@
-from .kafka_recovery_task import send_to_retry_queue
+from .retry_task import send_to_retry_queue

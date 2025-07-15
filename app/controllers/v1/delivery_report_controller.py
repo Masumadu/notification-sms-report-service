@@ -244,20 +244,30 @@ class DeliveryReportController:
         return None
 
     def sms_callback(self, obj_data: dict):
-        return self.callback_history_repository.create(
-            obj_in={
-                "sms_id": obj_data.get("sms_id"),
-                "feedback_count": obj_data.get("feedback_count"),
-                "url": obj_data.get("url"),
-                "status_code": obj_data.get("status"),
-                "is_successful": obj_data.get("success"),
-                "retry_count": obj_data.get("retry"),
-                "error": obj_data.get("error"),
-                "comment": obj_data.get("comment"),
-                "created_by": obj_data.get("user_id"),
-                "updated_by": obj_data.get("user_id"),
-            }
-        )
+        try:
+            existing_callback = self.callback_history_repository.find_by_id(
+                obj_id=obj_data.get("callback_id"), suppress_log=True
+            )
+            return self.callback_history_repository.update_by_id(
+                obj_id=existing_callback.id,
+                obj_in={"retry_count": existing_callback.retry_count + 1},
+            )
+        except AppException.NotFoundException:
+            return self.callback_history_repository.create(
+                obj_in={
+                    "id": obj_data.get("callback_id"),
+                    "sms_id": obj_data.get("sms_id"),
+                    "feedback_count": obj_data.get("feedback_count"),
+                    "url": obj_data.get("url"),
+                    "status_code": obj_data.get("status"),
+                    "is_successful": obj_data.get("success"),
+                    "retry_count": obj_data.get("retry"),
+                    "error": obj_data.get("error"),
+                    "comment": obj_data.get("comment"),
+                    "created_by": obj_data.get("user_id"),
+                    "updated_by": obj_data.get("user_id"),
+                }
+            )
 
     def sms_callback_history(self, sms_id: str, page_params: Params):
         return self.callback_history_repository.find_all(
