@@ -13,8 +13,8 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from quantum_notify_auth.exceptions import AppExceptionCase  # noqa: E402
 
 from app import create_app  # noqa: E402
-from config import settings  # noqa: E402
 from app.services import RedisService
+from config import settings  # noqa: E402
 
 if __name__ == "__main__":
     loguru_logger.info("CONNECTING TO KAFKA SERVER")
@@ -52,7 +52,7 @@ if __name__ == "__main__":
             data = message.get("data")
             sms_id, batch_id = data.get("sms_id"), data.get("batch_id")
             loguru_logger.info(
-                f"SmsReport[{settings.app_name}({settings.app_env}) | received]"
+                f"SmsReport[{settings.app_name}({settings.app_env}) | Sms({sms_id, batch_id}) | Received]"  # noqa
             )
             obj_graph = pinject.new_object_graph(
                 modules=None,
@@ -62,7 +62,7 @@ if __name__ == "__main__":
                     SmsReportRepository,
                     StatusHistoryRepository,
                     CallbackHistoryRepository,
-                    RedisService
+                    RedisService,
                 ],
             )
             report_controller: DeliveryReportController = obj_graph.provide(
@@ -76,13 +76,13 @@ if __name__ == "__main__":
                 else:
                     report_controller.sms_status_report(obj_data=data)
                 loguru_logger.info(
-                    f"SmsReport[{settings.app_name}({settings.app_env}) | successful]"
+                    f"SmsReport[{settings.app_name}({settings.app_env}) | Sms({sms_id, batch_id}) | Successful]"  # noqa
                 )
             except AppExceptionCase:
                 loguru_logger.error(
-                    f"SmsReport[{settings.app_name}({settings.app_env}) | failed]"
+                    f"SmsReport[{settings.app_name}({settings.app_env}) | Sms({sms_id, batch_id}) | Failed]"  # noqa
                 )
             consumer.commit()
             loguru_logger.info(
-                f"SmsReport[{settings.app_name}({settings.app_env}) | offset commit successful]\n"  # noqa
+                f"SmsReport[{settings.app_name}({settings.app_env}) | Sms({sms_id, batch_id}) | Offset_Commit_Successful]\n"  # noqa
             )

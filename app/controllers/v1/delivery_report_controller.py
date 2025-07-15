@@ -250,7 +250,13 @@ class DeliveryReportController:
             )
             return self.callback_history_repository.update_by_id(
                 obj_id=existing_callback.id,
-                obj_in={"retry_count": existing_callback.retry_count + 1},
+                obj_in={
+                    "retry_count": existing_callback.retry_count + 1,
+                    "status_code": obj_data.get("status"),
+                    "is_successful": obj_data.get("success"),
+                    "error": obj_data.get("error"),
+                    "comment": obj_data.get("comment"),
+                },
             )
         except AppException.NotFoundException:
             return self.callback_history_repository.create(
