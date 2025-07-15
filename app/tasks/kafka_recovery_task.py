@@ -7,7 +7,7 @@ from quantum_notify_auth.exceptions import AppException
 from app.celery_app import celery
 
 
-def publish_to_rabbitmq(
+def send_to_retry_queue(
     data: dict,
     queue: str = KAFKA_RECOVERY_QUEUE,
     queue_type: str = "direct",

@@ -1,1 +1,1 @@
-from .kafka_recovery_task import publish_to_rabbitmq
+from .kafka_recovery_task import send_to_retry_queue
