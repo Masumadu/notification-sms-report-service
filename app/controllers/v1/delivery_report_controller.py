@@ -172,7 +172,13 @@ class DeliveryReportController:
             webhook_url=obj_data.get("webhook_url"),
         )
         self.publish_feedback(
-            user_id=user_id, sms_id=sms_id, webhook_url=webhook_url, feedback=feedback
+            data={
+                "user_id": user_id,
+                "sms_id": sms_id,
+                "batch_id": batch_id,
+                "webhook_url": webhook_url,
+            },
+            feedback=feedback,
         )
         if settings.app_env in [UAT_ENVIRONMENT, DEVELOPMENT_ENVIRONMENT]:
             sms_report_success_count = (
@@ -308,9 +314,12 @@ class DeliveryReportController:
                 filter_param={"sms_id": delivery_report.sms_id}, suppress_log=True
             )
             self.publish_feedback(
-                user_id=delivery_report.user_id,
-                sms_id=delivery_report.sms_id,
-                webhook_url=sms_report.webhook_url,
+                data={
+                    "user_id": delivery_report.user_id,
+                    "sms_id": delivery_report.sms_id,
+                    "batch_id": delivery_report.batch_id,
+                    "webhook_url": sms_report.webhook_url,
+                },
                 feedback=[
                     SmsRecipientFeedbackValidator(
                         id_=delivery_report.recipient_id,
@@ -343,20 +352,17 @@ class DeliveryReportController:
 
     # noinspection PyMethodMayBeStatic
     def publish_feedback(
-        self,
-        user_id: str,
-        sms_id: str,
-        feedback: List[SmsRecipientFeedbackValidator],
-        webhook_url: str,
+        self, data: dict, feedback: List[SmsRecipientFeedbackValidator]
     ):
         from app.tasks import send_to_retry_queue
 
-        if webhook_url:
+        if data.get("webhook_url"):
             message = {
                 "data": SmsFeedbackValidator(
-                    user_id=user_id,
-                    sms_id=sms_id,
-                    webhook_url=webhook_url,
+                    user_id=data.get("user_id"),
+                    sms_id=data.get("sms_id"),
+                    batch_id=data.get("batch_id"),
+                    webhook_url=data.get("webhook_url"),
                     feedback=feedback,
                 ),
                 "metadata": {"topic": SMS_DISPATCH_FEEDBACK},
@@ -367,4 +373,6 @@ class DeliveryReportController:
                 )
             except AppException.BadRequestException:
                 send_to_retry_queue(data=message)
-                error_log(f"FeedbackPublishError{sms_id, feedback}")
+                error_log(
+                    f"FeedbackPublishError{data.get('sms_id'), data.get('batch_id'), feedback}"
+                )
