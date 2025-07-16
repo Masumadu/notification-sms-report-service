@@ -50,9 +50,9 @@ if __name__ == "__main__":
         for msg in consumer:
             message = json.loads(msg.value)
             data = message.get("data")
-            sms_id = data.get("sms_id")
+            sms_id, batch_id = data.get("sms_id"), data.get("batch_id")
             loguru_logger.info(
-                f"SmsReport[{settings.app_name}({settings.app_env}) | Sms({sms_id}) | Received]"  # noqa
+                f"SmsReport[{settings.app_name}({settings.app_env}) | Sms({sms_id, batch_id}) | Received]"  # noqa
             )
             obj_graph = pinject.new_object_graph(
                 modules=None,
