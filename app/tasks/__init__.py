@@ -1,1 +1,1 @@
-from .retry_task import send_to_retry_queue
+from .recovery_task import send_to_recovery_queue
