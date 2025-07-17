@@ -3,6 +3,7 @@ from typing import List
 from fastapi_pagination import Params, paginate
 from quantum_notify_auth.constants import (
     DEVELOPMENT_ENVIRONMENT,
+    KAFKA_RECOVERY_QUEUE,
     SMS_DELIVERED_STATUS,
     SMS_DISPATCH_FEEDBACK,
     UAT_ENVIRONMENT,
@@ -354,7 +355,7 @@ class DeliveryReportController:
     def publish_feedback(
         self, data: dict, feedback: List[SmsRecipientFeedbackValidator]
     ):
-        from app.tasks import send_to_retry_queue
+        from app.tasks import send_to_recovery_queue
 
         if data.get("webhook_url"):
             message = {
@@ -372,7 +373,7 @@ class DeliveryReportController:
                     topic=SMS_DISPATCH_FEEDBACK, value=message
                 )
             except AppException.BadRequestException:
-                send_to_retry_queue(data=message)
+                send_to_recovery_queue(data=message, queue=KAFKA_RECOVERY_QUEUE)
                 error_log(
                     f"FeedbackPublishError{data.get('sms_id'), data.get('batch_id'), feedback}"
                 )
