@@ -83,14 +83,14 @@ class TestDeliveryReportController(BaseTestCase):
     @pytest.mark.controller
     def test_sms_status_report(self, test_app):
         result = self.delivery_report_controller.sms_status_report(
-            obj_data=self.delivery_test_data.status_report()
+            obj_data=self.delivery_test_data.status_report(), metadata={}
         )
         assert not result
 
     @pytest.mark.controller
     def test_sms_status_report_not_found_exc(self, test_app):
         result = self.delivery_report_controller.sms_status_report(
-            obj_data=self.delivery_test_data.status_report(msg_id="invalid")
+            obj_data=self.delivery_test_data.status_report(msg_id="invalid"), metadata={}
         )
         assert not result
 

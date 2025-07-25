@@ -120,6 +120,7 @@ class DeliveryTestData:
 
     def status_report(self, msg_id="d84b54abe09db4868bc90a"):
         return {
+            "status": "successful",
             "message_id": msg_id,
             "message_status": "accepted",
             "message_status_date": "2024-11-19 04:27:33",
