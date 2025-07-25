@@ -6,6 +6,7 @@ from quantum_notify_auth.constants import (
     KAFKA_RECOVERY_QUEUE,
     SMS_DELIVERED_STATUS,
     SMS_DISPATCH_FEEDBACK,
+    SMS_STATUS_TRACKER,
     UAT_ENVIRONMENT,
     SmsFeedbackStatusEnum,
     SortOrderEnum,
@@ -45,6 +46,7 @@ class DeliveryReportController:
         self.status_history_repository = status_history_repository
         self.callback_history_repository = callback_history_repository
         self.redis_server = redis_service
+        self.retry_status = {}
 
     def get_all_report(self, page_params: Params, query_params: dict) -> paginate:
         return self.delivery_report_repository.advance_query(
@@ -133,6 +135,7 @@ class DeliveryReportController:
                     "batch_id": batch_id,
                     "recipient": response.get("recipient"),
                     "recipient_id": response.get("recipient_id"),
+                    "tracker_id": response.get("tracker_id"),
                     "route": obj_data.get("route"),
                     "submit_date": response.get("submit_date"),
                     "status": response.get("status"),
@@ -287,11 +290,16 @@ class DeliveryReportController:
             filter_param={"sms_id": sms_id}, paginate_data=True, page_params=page_params
         )
 
-    def sms_status_report(self, obj_data: dict):
+    def sms_status_report(self, obj_data: dict, metadata: dict):
+        key = "tracker_id" if obj_data.get("tracker_id") else "message_id"
+        filter_param = {key: obj_data.get(key)}
         try:
+            self.retry_status[key] = self.retry_status.get(key, 0) + 1
             delivery_report = self.delivery_report_repository.update(
-                filter_params={"message_id": obj_data.get("message_id")},
+                filter_params=filter_param,
                 obj_in={
+                    "status": obj_data.get("status"),
+                    "message_id": obj_data.get("message_id"),
                     "message_status": obj_data.get("message_status"),
                     "message_status_date": obj_data.get("message_status_date"),
                     "delivery_duration_sec": obj_data.get("delivery_duration"),
@@ -300,37 +308,44 @@ class DeliveryReportController:
                 },
                 suppress_log=True,
             )
-            self.sms_status(
-                user_id=delivery_report.user_id,
-                report_id=delivery_report.id,
-                sms_id=delivery_report.sms_id,
-                batch_id=delivery_report.batch_id,
-                data={
-                    "status": delivery_report.message_status,
-                    "status_date": delivery_report.message_status_date,
-                },
-            )
-            self.delivery_duration(delivery_report)
-            sms_report = self.sms_report_repository.find(
-                filter_param={"sms_id": delivery_report.sms_id}, suppress_log=True
-            )
-            self.publish_feedback(
-                data={
-                    "user_id": delivery_report.user_id,
-                    "sms_id": delivery_report.sms_id,
-                    "batch_id": delivery_report.batch_id,
-                    "webhook_url": sms_report.webhook_url,
-                },
-                feedback=[
-                    SmsRecipientFeedbackValidator(
-                        id_=delivery_report.recipient_id,
-                        number=delivery_report.recipient,
-                        status=self.tracker_status(obj_data.get("message_status")),
-                    )
-                ],
-            )
         except AppException.NotFoundException:
-            pass
+            if self.retry_status.get(key) <= 5:
+                self.publish_status(obj_data, metadata)
+            else:
+                self.retry_status.pop(key, None)
+        else:
+            try:
+                self.sms_status(
+                    user_id=delivery_report.user_id,
+                    report_id=delivery_report.id,
+                    sms_id=delivery_report.sms_id,
+                    batch_id=delivery_report.batch_id,
+                    data={
+                        "status": delivery_report.message_status,
+                        "status_date": delivery_report.message_status_date,
+                    },
+                )
+                self.delivery_duration(delivery_report)
+                sms_report = self.sms_report_repository.find(
+                    filter_param={"sms_id": delivery_report.sms_id}, suppress_log=True
+                )
+                self.publish_feedback(
+                    data={
+                        "user_id": delivery_report.user_id,
+                        "sms_id": delivery_report.sms_id,
+                        "batch_id": delivery_report.batch_id,
+                        "webhook_url": sms_report.webhook_url,
+                    },
+                    feedback=[
+                        SmsRecipientFeedbackValidator(
+                            id_=delivery_report.recipient_id,
+                            number=delivery_report.recipient,
+                            status=self.tracker_status(obj_data.get("message_status")),
+                        )
+                    ],
+                )
+            except AppException.NotFoundException:
+                pass
 
     # noinspection PyMethodMayBeStatic
     def tracker_status(self, status):
@@ -377,3 +392,13 @@ class DeliveryReportController:
                 error_log(
                     f"FeedbackPublishError{data.get('sms_id'), data.get('batch_id'), feedback}"
                 )
+
+    # noinspection PyMethodMayBeStatic
+    def publish_status(self, data: dict, metadata: dict):
+        from app.tasks import send_to_recovery_queue
+
+        message = {"data": data, "metadata": metadata}
+        try:
+            KafkaPublisher.publish_to_kafka(topic=SMS_STATUS_TRACKER, value=message)
+        except AppException.BadRequestException:
+            send_to_recovery_queue(data=message, queue=KAFKA_RECOVERY_QUEUE)
