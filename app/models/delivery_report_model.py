@@ -1,4 +1,5 @@
 import uuid
+from datetime import date, datetime
 
 import sqlalchemy as sa
 from quantum_notify_auth.constants import SmsDispatchStatusEnum
@@ -7,7 +8,6 @@ from sqlalchemy.dialects.postgresql import JSONB
 from app.core.database import Base, get_db_session
 
 from .base_model import BaseModel
-from datetime import datetime, date
 
 
 class DeliveryReportModel(Base, BaseModel):
@@ -18,6 +18,7 @@ class DeliveryReportModel(Base, BaseModel):
     batch_id = sa.Column(sa.String, nullable=True)
     recipient = sa.Column(sa.String, nullable=False, index=True)
     recipient_id = sa.Column(sa.String, nullable=True)
+    tracker_id = sa.Column(sa.String, nullable=True)
     route = sa.Column(sa.String, nullable=False, index=True)
     submit_date = sa.Column(
         sa.DateTime(timezone=True), nullable=False, server_default="now()"
@@ -56,7 +57,7 @@ class DeliveryReportModel(Base, BaseModel):
                 .scalar()
             )
         return result
-    
+
     @classmethod
     def count_successful_user_deliveries_per_month(cls, user_id: str):
         current_date = date.today().strftime("%Y-%m-%d")
