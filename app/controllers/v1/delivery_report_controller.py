@@ -292,11 +292,11 @@ class DeliveryReportController:
 
     def sms_status_report(self, obj_data: dict, metadata: dict):
         key = "tracker_id" if obj_data.get("tracker_id") else "message_id"
-        filter_param = {key: obj_data.get(key)}
+        value = obj_data.get(key)
+        self.retry_status[value] = self.retry_status.get(value, 0) + 1
         try:
-            self.retry_status[key] = self.retry_status.get(key, 0) + 1
             delivery_report = self.delivery_report_repository.update(
-                filter_params=filter_param,
+                filter_params={key: value},
                 obj_in={
                     "status": obj_data.get("status"),
                     "message_id": obj_data.get("message_id"),
@@ -309,10 +309,10 @@ class DeliveryReportController:
                 suppress_log=True,
             )
         except AppException.NotFoundException:
-            if self.retry_status.get(key) <= 5:
+            if self.retry_status.get(value) <= 5:
                 self.publish_status(obj_data, metadata)
             else:
-                self.retry_status.pop(key, None)
+                self.retry_status.pop(value, None)
         else:
             try:
                 self.sms_status(
