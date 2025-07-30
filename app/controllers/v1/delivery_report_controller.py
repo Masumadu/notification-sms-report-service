@@ -46,7 +46,6 @@ class DeliveryReportController:
         self.status_history_repository = status_history_repository
         self.callback_history_repository = callback_history_repository
         self.redis_server = redis_service
-        self.retry_status = {}
 
     def get_all_report(self, page_params: Params, query_params: dict) -> paginate:
         return self.delivery_report_repository.advance_query(
@@ -292,11 +291,10 @@ class DeliveryReportController:
 
     def sms_status_report(self, obj_data: dict, metadata: dict):
         key = "tracker_id" if obj_data.get("tracker_id") else "message_id"
-        value = obj_data.get(key)
-        self.retry_status[value] = self.retry_status.get(value, 0) + 1
+        metadata["retry"] = metadata.get("retry", 0) + 1
         try:
             delivery_report = self.delivery_report_repository.update(
-                filter_params={key: value},
+                filter_params={key: obj_data.get(key)},
                 obj_in={
                     "status": obj_data.get("status"),
                     "message_id": obj_data.get("message_id"),
@@ -309,10 +307,9 @@ class DeliveryReportController:
                 suppress_log=True,
             )
         except AppException.NotFoundException:
-            if self.retry_status.get(value) <= 5:
-                self.publish_status(obj_data, metadata)
-            else:
-                self.retry_status.pop(value, None)
+            if metadata.get("retry") <= 5:
+                message = {"data": obj_data, "metadata": metadata}
+                self.publish_status(message)
         else:
             try:
                 self.sms_status(
@@ -394,11 +391,10 @@ class DeliveryReportController:
                 )
 
     # noinspection PyMethodMayBeStatic
-    def publish_status(self, data: dict, metadata: dict):
+    def publish_status(self, obj_data: dict):
         from app.tasks import send_to_recovery_queue
 
-        message = {"data": data, "metadata": metadata}
         try:
-            KafkaPublisher.publish_to_kafka(topic=SMS_STATUS_TRACKER, value=message)
+            KafkaPublisher.publish_to_kafka(topic=SMS_STATUS_TRACKER, value=obj_data)
         except AppException.BadRequestException:
-            send_to_recovery_queue(data=message, queue=KAFKA_RECOVERY_QUEUE)
+            send_to_recovery_queue(data=obj_data, queue=KAFKA_RECOVERY_QUEUE)
