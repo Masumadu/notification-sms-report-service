@@ -50,7 +50,10 @@ if __name__ == "__main__":
         for msg in consumer:
             message = json.loads(msg.value)
             data, metadata = message.get("data"), message.get("metadata")
-            sms_id, batch_id = data.get("sms_id"), data.get("batch_id")
+            sms_id = (
+                data.get("sms_id") or data.get("tracker_id") or data.get("message_id")
+            )
+            batch_id = data.get("batch_id") or data.get("message_id")
             loguru_logger.info(
                 f"SmsReport[{settings.app_name}({settings.app_env}) | Sms{sms_id, batch_id} | Received]"  # noqa
             )
