@@ -1,3 +1,4 @@
+import time
 from typing import List
 
 from fastapi_pagination import Params, paginate
@@ -309,6 +310,7 @@ class DeliveryReportController:
         except AppException.NotFoundException:
             if metadata.get("retry") <= 5:
                 message = {"data": obj_data, "metadata": metadata}
+                time.sleep(metadata.get("retry") ** 3 + 5)
                 self.publish_status(message)
         else:
             try:
